@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 import { FastMCP } from "fastmcp";
 import { z } from "zod";
-import { execFile, exec } from "child_process";
+import { execFile, spawn } from "child_process";
 import { promisify } from "util";
-import { readFile } from "fs/promises";
 import { join } from "path";
 import { homedir } from "os";
 
 const execFileAsync = promisify(execFile);
-const execAsync = promisify(exec);
 
 // Initialize FastMCP server
 const mcp = new FastMCP({
@@ -379,8 +377,12 @@ mcp.addTool({
       }
       cmdArgs.push(fullPath);
       
-      // Start recording in background
-      const childProcess = exec(`xcrun ${cmdArgs.join(' ')}`);
+      // Start recording in background using spawn (secure)
+      const childProcess = spawn("xcrun", cmdArgs, {
+        detached: true,
+        stdio: 'ignore'
+      });
+      childProcess.unref(); // Allow process to continue independently
       
       return {
         content: [{
